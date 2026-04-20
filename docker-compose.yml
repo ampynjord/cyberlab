@@ -1,0 +1,63 @@
+version: "3.8"
+
+networks:
+  cyberlab_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+services:
+
+  # ── Serveur web vulnérable ──────────────────────────────────────────────────
+  webserver:
+    build: ./webserver
+    container_name: cyberlab-web
+    hostname: webserver
+    networks:
+      cyberlab_net:
+        ipv4_address: 172.28.0.10
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: 172.28.0.11
+      DB_USER: webapp
+      DB_PASS: webapp123
+      DB_NAME: labdb
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  # ── Base de données MySQL ───────────────────────────────────────────────────
+  db:
+    image: mysql:5.7
+    container_name: cyberlab-db
+    hostname: db
+    networks:
+      cyberlab_net:
+        ipv4_address: 172.28.0.11
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: r00tpassword
+      MYSQL_DATABASE: labdb
+      MYSQL_USER: webapp
+      MYSQL_PASSWORD: webapp123
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    restart: unless-stopped
+
+  # ── Machine attaquant (optionnel, sinon utiliser votre hôte) ───────────────
+  attacker:
+    image: kalilinux/kali-rolling
+    container_name: cyberlab-attacker
+    hostname: attacker
+    networks:
+      cyberlab_net:
+        ipv4_address: 172.28.0.99
+    command: >
+      bash -c "apt-get update -qq &&
+               apt-get install -y -qq nmap curl wget netcat-traditional sqlmap 2>/dev/null &&
+               echo '[+] Attacker ready' &&
+               tail -f /dev/null"
+    restart: unless-stopped
