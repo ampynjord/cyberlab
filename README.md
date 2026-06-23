@@ -269,7 +269,7 @@ splunk:
   image: splunk/splunk:latest
   environment:
     SPLUNK_START_ARGS: --accept-license
-    SPLUNK_PASSWORD: "Splunk123!"
+    SPLUNK_PASSWORD: "test"
   ports:
     - "8000:8000"
   volumes:
